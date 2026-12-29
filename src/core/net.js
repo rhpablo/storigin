@@ -11,6 +11,7 @@ const RULES = {
   'archive-api.open-meteo.com': { at: 3, every: 120 },
   'data.geopf.fr': { at: 6, every: 25 },
   'www.ncei.noaa.gov': { at: 4, every: 80 },
+  'api.wikitree.com': { at: 1, every: 1500 }, // a volunteer site: slow and steady
 };
 const wiki = h => /\.wikipedia\.org$/.test(h) ? { at: 1, every: 300 } : null;
 const sleep = ms => new Promise(r => setTimeout(r, ms));

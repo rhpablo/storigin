@@ -117,11 +117,23 @@ The guides they rely on are worth reading on their own: [method](prompts/guides/
 ## Privacy
 
 - **Your files stay in your browser**, or on your computer with the terminal version.
-- **What goes out:** place names, coordinates and dates, to public databases. Never a person's name. To find ancestors on Wikidata, Storigin asks who was born and died on given days, and compares the names on your side.
+- **What goes out:** place names, coordinates and dates, to public databases. Never a person's name, unless you ask for the WikiTree lookup below. To find ancestors on Wikidata, Storigin asks who was born and died on given days, and compares the names on your side.
 - **Living people:** anyone without a death record born less than 111 years ago, or whose dates cannot be estimated. They become a nameless "Living", and their names are also removed from the notes of others. Civil records wait 25 years after a death.
 - **If you copy this repository to publish your own version**, `.gitignore` already keeps exports, pictures and finished atlases out of it. `npm run check:privacy` checks once more.
 
 Software can miss something, such as a nickname in a note. Read your atlas before you share it.
+
+## Finding more
+
+Every card of someone who has died ends with **Look for more**: searches already filled in with the name, the years and the place, on FamilySearch, WikiTree, Geneanet, MyHeritage, Ancestry, Find a Grave and Geni. Nothing is sent until you click.
+
+Where a line stops, WikiTree may know more. From a terminal:
+
+```bash
+npm run atlas -- --wikitree
+```
+
+For each direct ancestor whose father or mother is unknown, Storigin asks WikiTree's public API for profiles with the same name and years, keeps the likely ones, and shows them on the card with the parents they give. This sends the names and years of those ancestors, who are dead, to api.wikitree.com; the living are never looked for. WikiTree only answers its own pages from a browser, so this runs in the terminal version only. A match is a lead, not a fact: check it before you add anything to your tree.
 
 ## What it does not do
 

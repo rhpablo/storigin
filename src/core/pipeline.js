@@ -1,5 +1,6 @@
 /* The one click.  Files in, atlas out.  The same code runs in the browser and in Node:
    the caller provides the network, the image tool, and the static climate tables. */
+import { wikitree } from './leads.js';
 import { parseGedcom } from './gedcom.js';
 import { readZip } from './zip.js';
 import { findLiving, audit } from './privacy.js';
@@ -94,13 +95,15 @@ export async function build(input, { net, imaging, tables = {}, settings = {}, e
 const rootChoices = (raw, living) => Object.values(raw.people).map(p => ({ id: p.id, name: [p.names[0].given, p.names[0].surname].filter(Boolean).join(' '), year: p.events.find(e => e.type === 'birth')?.date?.a[0] || null, living: living.has(p.id) }));
 
 /* 5. the outside world: each step may fail without spoiling the others */
-export async function enrich(atlas, { net, tables = {}, lang = 'en', progress = () => { }, onStep = () => { } }) {
+export async function enrich(atlas, { net, tables = {}, lang = 'en', wikitree: wt = false, progress = () => { }, onStep = () => { } }) {
   const failed = []; const step = async (name, f) => { try { progress(name, 0, 1); await f((a, b) => progress(name, a, b)); onStep(name); } catch (e) { failed.push({ step: name, why: e.message }); } };
   const S = tables.seasons ? seasonReader(tables.seasons.meta, tables.seasons.bin) : null;
   atlas.climate = climate(atlas, S) || undefined;
   await Promise.all([
     (async () => { await step('towns', async p => { atlas.info = await placeInfo(net, atlas.places, { lang, progress: p }); }); await step('matches', async p => { atlas.matches = await findMatches(net, atlas, { lang, progress: p }); }); await step('notables', async p => { atlas.notables = await notables(net, atlas, atlas.info, { lang, progress: p }); }); })(),
     step('weather', async p => { atlas.weather = await weather(net, atlas, { seasons: S, stations: tables.stations || [], progress: p }); }),
+    /* the one step that sends names: dead direct ancestors only, and only when asked */
+    wt ? step('wikitree', async p => { atlas.leads = await wikitree(net, atlas, { progress: p }); }) : null,
   ]);
   return { failed, hosts: [...net.down].map(([host, why]) => ({ host, why })) };
 }

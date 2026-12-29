@@ -3,6 +3,7 @@
      --root "Given Surname" | I123    who stands at the foot of the tree
      --lang en|fr|es                  language of the encyclopaedia texts
      --offline                        no request at all: the map will only know the places already in the cache
+     --wikitree                       look for dead-end ancestors on WikiTree: sends their names, never the living
      --in folder  --out folder        defaults: sources/ and out/
      --title "…"  --document-years 25  --living-years 111  --edits edits.json
    Writes a complete static site in out/: open out/index.html, or put the folder on any web host. */
@@ -40,7 +41,8 @@ let r = await build(input, { net, imaging, settings, edits, progress });
 const who = opt('root', null);
 if (who) { const c = r.choices.filter(x => x.id === who || norm(x.name) === norm(who)); if (c.length !== 1) { console.error(c.length ? `\nSeveral people are called ${who}:\n` + c.map(x => `  ${x.id}  ${x.name}  ${x.year || ''}`).join('\n') : `\nNobody is called ${who} in this tree.`); process.exit(1); } r = await build(input, { net, imaging, settings: { ...settings, root: c[0].id }, edits, progress }); }
 const S = f => join(here, 'public/climate', f), tables = { stations: JSON.parse(readFileSync(S('stations.json'))), seasons: { meta: JSON.parse(readFileSync(S('seasons.json'))), bin: new Int8Array(readFileSync(S('seasons.bin'))) } };
-const e = has('offline') ? { failed: [], hosts: [] } : await enrich(r.atlas, { net, tables, lang, progress }); save();
+if (has('wikitree') && !has('offline')) console.log('WikiTree: the names and years of dead direct ancestors whose parents are unknown are sent to api.wikitree.com.');
+const e = has('offline') ? { failed: [], hosts: [] } : await enrich(r.atlas, { net, tables, lang, wikitree: has('wikitree'), progress }); save();
 
 if (!existsSync(join(here, 'dist/index.html')) || has('rebuild')) execFileSync('npm', ['run', 'build'], { cwd: here, stdio: 'ignore' });
 rmSync(join(out, 'media'), { recursive: true, force: true }); mkdirSync(join(out, 'media'), { recursive: true }); mkdirSync(join(out, 'atlas'), { recursive: true });

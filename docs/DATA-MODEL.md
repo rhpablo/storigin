@@ -50,6 +50,7 @@
 - `info[town]`: `{ q, wiki, image, credit, arms, text, lang }`
 - `notables[]`: `{ q, name, about, born, died, fame, image, credit, town }`
 - `matches[person]`: `{ q, name, about, image, credit, url }`
+- `leads[person]`: WikiTree profiles that may be this dead-end ancestor, `{ key, name, born, died, place, score, father, mother }`; only with `--wikitree`
 - `weather[person]`: `kind` is `station`, `model` or `season`; then `min`, `max`, `rain`, `snow`, `station`, `km`, `from`, and `season` with `anomaly`, the difference from the 20th-century mean
 - `climate.A`, `climate.B`: winters and summers since 1500
 

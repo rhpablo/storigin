@@ -12,7 +12,7 @@ export const arrived = () => { arrivals++; };
 const born = p => p.life?.[0] ?? 9999, byBirth = (a, b) => born(a) - born(b);
 function build(raw) {
   const people = new Map(raw.people.map(p => [p.id, p])), places = raw.places, sides = ['A', 'B'].filter(s => raw.sides[s]), get = id => id && people.get(id) || null;
-  const M = { raw, people, places, sides, media: raw.media || [], get info() { arrivals; return raw.info || {}; }, get notables() { arrivals; return raw.notables || []; }, get weather() { arrivals; return raw.weather || {}; }, get matches() { arrivals; return raw.matches || {}; }, get climate() { arrivals; return raw.climate; }, stories: raw.stories || [], root: raw.root, get };
+  const M = { raw, people, places, sides, media: raw.media || [], get info() { arrivals; return raw.info || {}; }, get notables() { arrivals; return raw.notables || []; }, get weather() { arrivals; return raw.weather || {}; }, get matches() { arrivals; return raw.matches || {}; }, get leads() { arrivals; return raw.leads || {}; }, get climate() { arrivals; return raw.climate; }, stories: raw.stories || [], root: raw.root, get };
   /* every line of ancestors from someone: n is the place in the tree, 1 the person, 2n the father, 2n+1 the mother */
   M.ascend = id => { const out = [], stack = [[1, id, 0]]; while (stack.length) { const [n, i, g] = stack.pop(), p = get(i); if (!p) continue; out.push({ n, p, g }); if (g < 30 && out.length < 60000) { stack.push([n * 2 + 1, p.mother, g + 1], [n * 2, p.father, g + 1]); } } return out; };
   M.branch = {}; M.house = {}; M.start = {};
