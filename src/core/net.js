@@ -25,7 +25,7 @@ export function createNet({ cache = null, fetch: go = globalThis.fetch.bind(glob
   }
   const leave = l => { l.busy--; l.wait.shift()?.(); };
   async function request(url, opts = {}) {
-    const host = new URL(url).host, l = lane(host), s = (stats[host] ||= { ok: 0, failed: 0 });
+    const u = new URL(url), host = u.pathname.startsWith('/wikitree/') ? 'api.wikitree.com' : u.host, l = lane(host), s = (stats[host] ||= { ok: 0, failed: 0 });
     if (offline) throw Object.assign(new Error('offline'), { host });
     for (let k = 0; ; k++) {
       if (down.has(host)) throw Object.assign(new Error(down.get(host)), { host, down: true });

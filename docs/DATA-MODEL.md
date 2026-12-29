@@ -64,8 +64,11 @@ A list, kept beside the export and applied on each import. `edits.json` is read 
   { "op": "person", "id": "I12", "set": { "occupation": "Baker", "birth": { "date": "ABT 1802", "place": "Whitby" }, "bio": "…" } },
   { "op": "event", "id": "I12", "event": { "type": "census", "date": "1851", "place": "Whitby", "text": "…" } },
   { "op": "media", "file": "scans/IMG_0042.png", "people": ["I12"], "title": "The shop", "kind": "photo", "year": 1890, "hidden": false },
-  { "op": "story", "title": "…", "years": [1862, 1863], "text": "…", "places": ["Honfleur"] }
+  { "op": "story", "title": "…", "years": [1862, 1863], "text": "…", "places": ["Honfleur"] },
+  { "op": "parent", "id": "I12", "role": "father", "person": { "given": "Henry", "surname": "Woodrow", "birth": { "date": "1861" } }, "source": "WikiTree Woodrow-5, https://www.wikitree.com/wiki/Woodrow-5" }
 ]
 ```
+
+A `parent` correction adds a person only while that place in the tree is empty: once your export has the parent, it does nothing. The new person's number is derived from the correction, so a correction about them (a grandparent, say) still finds them after a new import.
 
 Dates are written in GEDCOM words. Corrections made in the interface also carry a `key`, a fingerprint of the person, because exports renumber people. Add it with care, or check the ids after each new export.

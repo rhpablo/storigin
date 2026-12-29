@@ -5,6 +5,7 @@ sources/*
 !sources/README.md
 atlas/
 out/
+exports/
 *.ged
 *.gedcom
 *.zip

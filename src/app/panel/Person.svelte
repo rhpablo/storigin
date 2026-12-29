@@ -8,7 +8,7 @@
   import { cap } from '../../core/text.js';
   import { picture } from '../../core/enrich.js';
   import { searchLinks } from '../../core/leads.js';
-  import { workshop } from '../studio/workshop.svelte.js';
+  import { workshop, addEdits } from '../studio/workshop.svelte.js';
   import { t } from '../../i18n/index.svelte.js';
   import Sky from './Sky.svelte'; import Strip from './Strip.svelte'; import Names from './Names.svelte'; import Edit from '../studio/EditPerson.svelte';
   let { p } = $props(); const A = atlas(); let open = $state(false), editing = $state(false);
@@ -17,6 +17,8 @@
   const times = $derived(A.branch[S.side].times.get(p.id) || 0), kids = $derived(A.children(p)), sibs = $derived(A.siblings(p)), father = $derived(A.get(p.father)), mother = $derived(A.get(p.mother)), child = $derived(p.sosa > 1 ? A.path(p, S.side)[1] : null), seen = $derived(p.living ? [] : lived(A, p, S.side)), proof = $derived(solidity(p));
   const facts = $derived((p.events || []).filter(e => e.type !== 'occupation' || e.date));
   const links = $derived(searchLinks(A.raw, p)), wt = $derived(A.leads[p.id] || []), dates = x => `${x.born || '?'} – ${x.died || '?'}`;
+  /* a parent from a WikiTree profile becomes a correction: the export stays as it is */
+  const adopt = (role, q) => addEdits([{ op: 'parent', id: p.id, role, person: { given: q.given, surname: q.surname, ...(q.born ? { birth: { date: String(q.born), ...(q.place ? { place: q.place } : {}) } } : {}), ...(q.died ? { death: { date: String(q.died), ...(q.deathPlace ? { place: q.deathPlace } : {}) } } : {}) }, source: `WikiTree ${q.key}, https://www.wikitree.com/wiki/${q.key}` }]);
 </script>
 {#snippet row(q, label)}<li><span>{label}</span><button onclick={() => pick(q)} onpointerenter={() => S.hover = q.id} onpointerleave={() => S.hover = null}><span class="link">{fullName(q)}</span>{#if years(q)}<small>{years(q)}</small>{/if}</button></li>{/snippet}
 <h2>{fullName(p)}</h2>
@@ -48,7 +50,7 @@
   {#if proof.sources.length}<details><summary>{t('Sources')}</summary>{#each proof.sources as x}<p class="note">{x}</p>{/each}</details>{:else}<p class="note">{t('The tree cites no source for this life.')}</p>{/if}
   {#if links.length}<details class="leads" open={wt.length > 0}><summary>{t('Look for more')}{#if wt.length}{' · ' + t('{n} {n|match|matches} on WikiTree', { n: wt.length })}{/if}</summary>
     {#if wt.length}<p class="note">{t('Profiles on WikiTree that may be this person, with the parents they give. Check each one before adding anything to your tree.')}</p>
-      <ul class="rows wt">{#each wt as m}<li><a class="link" href="https://www.wikitree.com/wiki/{m.key}" target="_blank" rel="noopener noreferrer">{m.name}</a> <small>{dates(m)}{m.place ? ', ' + m.place : ''} · {Math.round(m.score * 100)} %</small>{#if m.father || m.mother}<small>{t('Parents: {x}.', { x: list([m.father, m.mother].filter(Boolean).map(q => `${q.name} (${dates(q)})`)) })}</small>{/if}</li>{/each}</ul>{/if}
+      <ul class="rows wt">{#each wt as m}<li><a class="link" href="https://www.wikitree.com/wiki/{m.key}" target="_blank" rel="noopener noreferrer">{m.name}</a> <small>{dates(m)}{m.place ? ', ' + m.place : ''} · {Math.round(m.score * 100)} %</small>{#if m.father || m.mother}<small>{t('Parents: {x}.', { x: list([m.father, m.mother].filter(Boolean).map(q => `${q.name} (${dates(q)})`)) })}</small>{/if}{#if workshop.on}{#each [['father', m.father, p.father], ['mother', m.mother, p.mother]] as [role, q, has]}{#if q && !has}<button class="link add" onclick={() => adopt(role, q)}>{role === 'father' ? t('Add {x} as the father', { x: q.name }) : t('Add {x} as the mother', { x: q.name })}</button>{/if}{/each}{/if}</li>{/each}</ul>{/if}
     <p class="note">{t('Search for this person on:')}</p><p class="sites">{#each links as l}<a class="link" href={l.url} target="_blank" rel="noopener noreferrer">{l.site}</a>{/each}</p></details>{/if}
 {/if}
 <p class="acts">
@@ -63,5 +65,5 @@
   .facts li{padding:8px 0;grid-template-columns:58px 1fr}.facts p{margin:0}.facts small{display:block;line-height:1.35}
   .notes{margin:20px 0 6px}.notes p{margin-bottom:.35em}.more{padding:6px 0;color:var(--b)}
   .sky{display:flex;gap:14px;align-items:flex-start;margin:4px 0 12px}.sky p{margin:0;line-height:1.38;flex:1;min-width:0}.sky small{display:block;font-size:16px;line-height:1.35;margin-top:2px}
-  details{margin-top:16px}summary{cursor:pointer;padding:6px 0;color:var(--b);text-decoration:underline;text-decoration-color:var(--hair);text-underline-offset:.22em;list-style:none}details p{overflow-wrap:anywhere}.wt li{padding:6px 0}.wt small{display:block;line-height:1.35}.sites{display:flex;flex-wrap:wrap;gap:4px 16px}.note{margin-top:14px}
+  details{margin-top:16px}summary{cursor:pointer;padding:6px 0;color:var(--b);text-decoration:underline;text-decoration-color:var(--hair);text-underline-offset:.22em;list-style:none}details p{overflow-wrap:anywhere}.wt li{padding:6px 0}.wt small{display:block;line-height:1.35}.sites{display:flex;flex-wrap:wrap;gap:4px 16px}.add{display:block;padding:6px 0;color:var(--b);text-align:left}.note{margin-top:14px}
 </style>

@@ -60,7 +60,7 @@ export function cleanText(s) {
   return once(t).replace(/[ \t\u00a0]+/g, ' ').replace(/ *\n */g, '\n').replace(/\n{3,}/g, '\n\n').trim();
 }
 
-const EVENTS = { BIRT: 'birth', CHR: 'baptism', BAPM: 'baptism', DEAT: 'death', BURI: 'burial', CREM: 'burial', OCCU: 'occupation', RESI: 'residence', CENS: 'census', EDUC: 'education', GRAD: 'education', EMIG: 'emigration', IMMI: 'immigration', NATU: 'naturalisation', ORDN: 'ordination', RETI: 'retirement', WILL: 'will', PROB: 'probate', PROP: 'property', TITL: 'title', RELI: 'religion', NATI: 'nationality', DSCR: 'description', CONF: 'confirmation', FCOM: 'communion', BARM: 'barmitzvah', BASM: 'batmitzvah', ADOP: 'adoption', EVEN: 'event', FACT: 'event', _MILT: 'military', _MILI: 'military', _DEG: 'award' };
+export const EVENTS = { BIRT: 'birth', CHR: 'baptism', BAPM: 'baptism', DEAT: 'death', BURI: 'burial', CREM: 'burial', OCCU: 'occupation', RESI: 'residence', CENS: 'census', EDUC: 'education', GRAD: 'education', EMIG: 'emigration', IMMI: 'immigration', NATU: 'naturalisation', ORDN: 'ordination', RETI: 'retirement', WILL: 'will', PROB: 'probate', PROP: 'property', TITL: 'title', RELI: 'religion', NATI: 'nationality', DSCR: 'description', CONF: 'confirmation', FCOM: 'communion', BARM: 'barmitzvah', BASM: 'batmitzvah', ADOP: 'adoption', EVEN: 'event', FACT: 'event', _MILT: 'military', _MILI: 'military', _DEG: 'award' };
 const UNIONS = { MARR: 'marriage', MARB: 'banns', MARC: 'contract', MARL: 'licence', ENGA: 'engagement', DIV: 'divorce', ANUL: 'annulment', EVEN: 'event', CENS: 'census', RESI: 'residence' };
 
 export function parseGedcom(bytes) {

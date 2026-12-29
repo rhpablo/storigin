@@ -6,7 +6,7 @@ Storigin turns a genealogy export into an illustrated static atlas, in the brows
 
 - **Never commit anything about a real family**: exports, pictures, finished atlases, corrections, names in tests, comments or commit messages. Examples use the invented family.
 - **Never open the files in `sources/`, `out/` or `.cache/net.json`** unless the user asks: they are private, and reading them sends them to your provider. `.cache/report.json` says what the last import did, and may contain names of places and files.
-- **Never send a person's name to an outside service.** Places, coordinates and bare dates only. The one exception is `src/core/leads.js`: the WikiTree lookup, off unless `--wikitree` is given, for dead direct ancestors only. Keep it that way, with its test.
+- **Never send a person's name to an outside service.** Places, coordinates and bare dates only. The one exception is `src/core/leads.js`: the WikiTree lookup, off unless `--wikitree` is given or the Workshop setting is ticked, for dead direct ancestors only. Keep it that way, with its test.
 - **Never let a living person through.** `src/core/privacy.js` decides; a change there needs a test.
 - **Never invent a fact.** Estimates are drawn dotted or hollow and are never printed as dates.
 

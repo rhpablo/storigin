@@ -26,9 +26,9 @@ export function searchLinks(atlas, p) {
 }
 
 /* ——— WikiTree: profiles that may be the same person, with the parents the tree is missing ——— */
-const API = 'https://api.wikitree.com/api.php', FIELDS = 'Id,Name,FirstName,MiddleName,LastNameAtBirth,BirthDate,DeathDate,BirthLocation,DeathLocation,Father,Mother';
+export const WIKITREE = 'https://api.wikitree.com/api.php'; const FIELDS = 'Id,Name,FirstName,MiddleName,LastNameAtBirth,BirthDate,DeathDate,BirthLocation,DeathLocation,Father,Mother';
 const wy = s => +(s || '').slice(0, 4) || null, full = x => [x.FirstName, x.MiddleName, x.LastNameAtBirth].filter(Boolean).join(' ');
-const brief = x => x && { key: x.Name, name: full(x), born: wy(x.BirthDate), died: wy(x.DeathDate), place: x.BirthLocation || null };
+const brief = x => x && { key: x.Name, name: full(x), given: [x.FirstName, x.MiddleName].filter(Boolean).join(' '), surname: x.LastNameAtBirth || '', born: wy(x.BirthDate), died: wy(x.DeathDate), place: x.BirthLocation || null, deathPlace: x.DeathLocation || null };
 
 /* how much a profile looks like the person: names, years, place; 1 is a perfect match */
 export function likeness(atlas, p, x) {
@@ -43,14 +43,14 @@ export function likeness(atlas, p, x) {
 /* the direct ancestors whose line stops: one parent or both unknown */
 export const deadEnds = atlas => atlas.people.filter(p => p.sosa && !p.living && p.surname && (!p.father || !p.mother));
 
-export async function wikitree(net, atlas, { progress = () => { }, keep = .6, max = 3 } = {}) {
+export async function wikitree(net, atlas, { api = WIKITREE, progress = () => { }, keep = .6, max = 3 } = {}) {
   const out = {}, list = deadEnds(atlas); let n = 0;
   for (const p of list) {
     const b = Y(p.birth?.date), d = Y(p.death?.date);
-    const r = await net.get(API + '?' + qs({ action: 'searchPerson', appId: 'storigin', FirstName: given1(p), LastName: p.surname, BirthDate: b && `${b}-00-00`, DeathDate: d && `${d}-00-00`, dateSpread: 5, limit: 10, fields: FIELDS }), { pick: r => r?.[0]?.matches || [] }).catch(() => []);
+    const r = await net.get(api + '?' + qs({ action: 'searchPerson', appId: 'storigin', FirstName: given1(p), LastName: p.surname, BirthDate: b && `${b}-00-00`, DeathDate: d && `${d}-00-00`, dateSpread: 5, limit: 10, fields: FIELDS }), { pick: r => r?.[0]?.matches || [] }).catch(() => []);
     const best = r.filter(x => x.Name).map(x => ({ x, s: likeness(atlas, p, x) })).filter(m => m.s >= keep).sort((a, b) => b.s - a.s).slice(0, max);
     const ids = best.flatMap(m => [m.x.Father, m.x.Mother]).filter(Boolean), parents = {};
-    if (ids.length) Object.assign(parents, await net.get(API + '?' + qs({ action: 'getPeople', appId: 'storigin', keys: ids.join(','), fields: FIELDS.replace(',Father,Mother', '') }), { pick: r => Object.fromEntries(Object.values(r?.[0]?.people || {}).map(x => [x.Id, brief(x)])) }).catch(() => ({})));
+    if (ids.length) Object.assign(parents, await net.get(api + '?' + qs({ action: 'getPeople', appId: 'storigin', keys: ids.join(','), fields: FIELDS.replace(',Father,Mother', '') }), { pick: r => Object.fromEntries(Object.values(r?.[0]?.people || {}).map(x => [x.Id, brief(x)])) }).catch(() => ({})));
     if (best.length) out[p.id] = best.map(({ x, s }) => ({ ...brief(x), score: s, father: parents[x.Father] || null, mother: parents[x.Mother] || null }));
     progress(++n, list.length);
   }

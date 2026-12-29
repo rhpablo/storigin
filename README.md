@@ -133,7 +133,19 @@ Where a line stops, WikiTree may know more. From a terminal:
 npm run atlas -- --wikitree
 ```
 
-For each direct ancestor whose father or mother is unknown, Storigin asks WikiTree's public API for profiles with the same name and years, keeps the likely ones, and shows them on the card with the parents they give. This sends the names and years of those ancestors, who are dead, to api.wikitree.com; the living are never looked for. WikiTree only answers its own pages from a browser, so this runs in the terminal version only. A match is a lead, not a fact: check it before you add anything to your tree.
+or, with `npm start`, tick the WikiTree setting in the **Workshop**. For each direct ancestor whose father or mother is unknown, Storigin asks WikiTree's public API for profiles with the same name and years, keeps the likely ones, and shows them on the card with the parents they give. This sends the names and years of those ancestors, who are dead, to api.wikitree.com; the living are never looked for. WikiTree only answers its own pages, so the page reaches it through the local server of `npm start` or `npm run preview`, not from a downloaded atlas. A match is a lead, not a fact: check it before you add anything to your tree.
+
+In the Workshop, a match's parent can be added with one click. It becomes a correction, like the others: your export is not changed.
+
+## Taking your tree back
+
+**Download the tree (GEDCOM)**, in the Workshop, writes your export with your corrections and the parents you added, for Gramps, MyHeritage, Ancestry, FamilySearch or any other program. The records of your export are kept as they came. The file is named after the day, `tree_2026_12_29.ged`, so it never replaces an older one. Living people are left out unless you tick the box; keep a file with them to yourself.
+
+From a terminal, the same file goes to `exports/`, with `_2`, `_3` if you write several the same day:
+
+```bash
+npm run atlas -- --gedcom
+```
 
 ## What it does not do
 

@@ -4,6 +4,7 @@
      --lang en|fr|es                  language of the encyclopaedia texts
      --offline                        no request at all: the map will only know the places already in the cache
      --wikitree                       look for dead-end ancestors on WikiTree: sends their names, never the living
+     --gedcom [--living]              also write the tree, corrections included, to exports/tree_YYYY_MM_DD.ged
      --in folder  --out folder        defaults: sources/ and out/
      --title "…"  --document-years 25  --living-years 111  --edits edits.json
    Writes a complete static site in out/: open out/index.html, or put the folder on any web host. */
@@ -12,6 +13,7 @@ import { join, basename, relative } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { open, build, enrich } from '../src/core/pipeline.js';
 import { createNet } from '../src/core/net.js';
+import { exportGedcom, treeName } from '../src/core/gedcom-write.js';
 import { norm } from '../src/core/text.js';
 
 const A = process.argv.slice(2), opt = (k, d) => { const i = A.indexOf('--' + k); return i < 0 ? d : A[i + 1]; }, has = k => A.includes('--' + k), here = new URL('..', import.meta.url).pathname;
@@ -56,4 +58,9 @@ if (R.unplaced.length) console.log(`${R.unplaced.length} places not found, for i
 if (R.waiting?.length) console.log(`${R.waiting.length} files could not be tied to anyone; see .cache/report.json`);
 if (R.missingArchives.length) console.log('Missing archives: ' + R.missingArchives.join(', '));
 for (const f of e.failed) console.log(`Not completed: ${f.step} (${f.why}). Run the command again later, what was found is kept.`); for (const h of e.hosts) console.log(`${h.host}: ${h.why}`);
+if (has('gedcom')) { /* a new file each time: tree_2026_12_29.ged, then tree_2026_12_29_2.ged the same day */
+  const dir = join(here, 'exports'), g = exportGedcom(new Uint8Array(await input.tree.blob.arrayBuffer()), edits, { living: has('living'), livingYears: settings.livingYears }); mkdirSync(dir, { recursive: true });
+  let f = join(dir, treeName()); for (let k = 2; existsSync(f); k++) f = join(dir, treeName().replace('.ged', `_${k}.ged`));
+  writeFileSync(f, g.text); console.log(`Tree written to ${relative(process.cwd(), f)}: ${g.added} parents added${has('living') ? ', living people kept' : `, ${g.living} living left out`}.`);
+}
 console.log('Open ' + relative(process.cwd(), join(out, 'index.html')));

@@ -65,6 +65,20 @@ const groups = {
     await p.goto(HOME); await p.locator('input[type=file]').first().setInputFiles({ name: 'tree.ged', mimeType: 'text/plain', buffer: Buffer.from(ged) }); await p.waitForSelector('.cover .door'); await p.locator('.door').first().click(); for (const v of VIEWS) { await nav(p, v); await p.waitForTimeout(150); }
     await p.keyboard.press('/'); await p.keyboard.type('rose'); await p.keyboard.press('Enter'); await p.waitForSelector('aside h2'); await p.click('text=Leaf through this life'); await p.waitForSelector('.cov'); for (let i = 0; i < 4; i++) { await p.keyboard.press('ArrowRight'); await p.waitForTimeout(600); } assert.equal(await p.evaluate(() => window.HIT), undefined, 'text from the export was run as code');
   }),
+  leads: () => test('WikiTree in the workshop, a parent added, the tree downloaded as a dated GEDCOM', {}, async p => {
+    const P = (i, g, sur, sx, b, d, ...more) => [`0 @${i}@ INDI`, `1 NAME ${g} /${sur}/`, `1 SEX ${sx}`, '1 BIRT', `2 DATE ${b}`, '2 PLAC Whitby, Yorkshire, England', ...(d ? ['1 DEAT', `2 DATE ${d}`] : []), ...more];
+    const ged = ['0 HEAD', '1 CHAR UTF-8', ...P('I1', 'Lena', 'Alder', 'F', '1950', '2010', '1 FAMC @F1@', '1 FAMS @F2@'), ...P('I2', 'Amos', 'Alder', 'M', '1920', '1990', '1 FAMS @F1@'), ...P('I3', 'Ida', 'Moss', 'F', '1925', '1995', '1 FAMS @F1@'), ...P('I4', 'Robin', 'Wren', 'M', '1991', null, '1 FAMC @F2@'),
+      '0 @F1@ FAM', '1 HUSB @I2@', '1 WIFE @I3@', '1 CHIL @I1@', '0 @F2@ FAM', '1 WIFE @I1@', '1 CHIL @I4@', '0 TRLR'].join('\n'), sent = [];
+    await p.route(u => u.pathname.startsWith('/wikitree/'), route => { const u = new URL(route.request().url()), a = u.searchParams.get('action'); sent.push(decodeURIComponent(u.search));
+      if (a === 'getPeople') return json(route, [{ people: { 2: { Id: 2, Name: 'Alder-2', FirstName: 'Jonas', LastNameAtBirth: 'Alder', BirthDate: '1890-00-00', DeathDate: '1950-00-00', BirthLocation: 'Whitby, Yorkshire' } } }]);
+      return json(route, [{ status: 0, matches: u.searchParams.get('FirstName') === 'Amos' ? [{ Id: 1, Name: 'Alder-1', FirstName: 'Amos', LastNameAtBirth: 'Alder', BirthDate: '1920-00-00', DeathDate: '1990-00-00', BirthLocation: 'Whitby, Yorkshire, England', Father: 2 }] : [] }]); });
+    await p.goto(HOME); await p.locator('input[type=file]').first().setInputFiles({ name: 'tree.ged', mimeType: 'text/plain', buffer: Buffer.from(ged) }); await p.waitForSelector('.cover .door');
+    await p.click('.foot >> text=Workshop'); await p.click('text=Look for the ancestors whose parents are unknown on WikiTree'); await p.click('text=Read the atlas'); await p.locator('.door').first().click();
+    await p.keyboard.press('/'); await p.keyboard.type('amos'); await p.keyboard.press('Enter'); await p.click('text=Add Jonas Alder as the father', { timeout: 30000 }); await p.waitForSelector('aside >> text=Jonas Alder');
+    assert.ok(sent.some(s => /Amos/.test(s)) && !sent.some(s => /Robin|Wren/.test(s)), 'only the dead are looked for');
+    await nav(p, 'Workshop'); await p.waitForSelector('.studio >> text=1 correction'); const [d] = await Promise.all([p.waitForEvent('download'), p.click('text=Download the tree (GEDCOM)')]), text = readFileSync(await d.path(), 'utf8');
+    assert.match(d.suggestedFilename(), /^tree_\d{4}_\d{2}_\d{2}\.ged$/); assert.match(text, /1 NAME Jonas \/Alder\//); assert.match(text, /WikiTree Alder-2/); assert.ok(!/Robin|Wren/.test(text), 'a living person is in the tree file');
+  }),
   phone: () => test('on a phone: views, a life, the workshop', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }, async p => {
     await load(p); await p.locator('.door').last().click(); for (const v of VIEWS) { await nav(p, v); await p.waitForTimeout(150); assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), v + ' is wider than the screen'); }
     await p.click('.lens'); await p.keyboard.type('beauvigne'); await p.keyboard.press('Enter'); await p.waitForSelector('aside h2'); await nav(p, 'Workshop'); await p.waitForSelector('.studio h1');
