@@ -36,13 +36,14 @@ const browser = await chromium.launch(), test = async (name, options, f) => { co
 let failed = 0; const VIEWS = ['Lineage', 'Lives', 'Trades', 'Figures', 'Notables', 'Booklets', 'Map'];
 const load = async p => { await p.goto(HOME); await p.click('text=Try it with an invented family'); await p.waitForSelector('.cover .door'); }, nav = (p, v) => p.locator('header nav button', { hasText: new RegExp(`^${v}$`) }).click();
 const groups = {
-  atlas: () => test('import, every view, both sides, search, a life, a booklet, French', {}, async p => {
+  atlas: () => test('import, every view, both sides, search, a life, a booklet, French, Spanish', {}, async p => {
     await load(p); assert.equal(await p.locator('.door').count(), 2); await p.locator('.door').first().click();
     for (const s of [0, 1]) { await p.locator('.fam').nth(s).click(); for (const v of VIEWS) { await nav(p, v); await p.waitForTimeout(150); } await nav(p, 'Figures'); const n = +/(\d+) people/.exec(await p.locator('.page').innerText())?.[1]; assert.ok(n > 40, `side ${s} shows ${n} people`); await nav(p, 'Lineage'); await p.waitForTimeout(100); assert.ok(!/ 0 alive|\n0 alive/.test(await p.locator('.ruler').innerText()), 'nobody is alive on this side'); }
     await p.locator('.fam').first().click(); await p.keyboard.press('/'); await p.keyboard.type('duvallon'); await p.keyboard.press('Enter'); await p.waitForSelector('aside h2'); const name = await p.locator('aside h2').first().innerText(); assert.match(name, /Duvallon/);
     await p.click('text=Leaf through this life'); await p.waitForSelector('.cov'); for (let i = 0; i < 3; i++) { await p.keyboard.press('ArrowRight'); await p.waitForTimeout(500); } await p.keyboard.press('Escape');
     const url = p.url(); await p.reload(); await p.waitForSelector('header'); assert.equal(p.url(), url, 'the address brings back the same view');
     await p.evaluate(() => { localStorage.setItem('storigin-lang', 'fr'); }); await p.reload(); await p.waitForSelector('header'); assert.match(await p.locator('header nav').innerText(), /Lignée[\s\S]*Métiers[\s\S]*Livrets/);
+    await p.evaluate(() => { localStorage.setItem('storigin-lang', 'es'); }); await p.reload(); await p.waitForSelector('header'); assert.match(await p.locator('header nav').innerText(), /Linaje[\s\S]*Oficios[\s\S]*Cuadernos/);
   }),
   export: () => test('a correction, the export, and the exported site opened from the disk', {}, async (p, c, errors) => {
     await load(p); await p.locator('.door').first().click(); await p.keyboard.press('/'); await p.keyboard.type('duvallon'); await p.keyboard.press('Enter'); await p.click('text=Correct or complete'); await p.locator('aside textarea').fill('Loved the sea.'); await p.click('aside >> text=Save'); await p.waitForSelector('text=Loved the sea.');

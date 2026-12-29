@@ -16,7 +16,7 @@
   $effect(() => { S.view; const a = bar?.querySelector('.on'); if (a && bar.scrollWidth > bar.clientWidth) bar.scrollTo({ left: a.offsetLeft - (bar.clientWidth - a.offsetWidth) / 2, behavior: 'smooth' }); });
   function escape() { if (S.media) S.media = null; else if (S.search || S.sources) S.search = S.sources = false; else if (S.studio && A) S.studio = false; else if (S.assistant) S.assistant = false; else if (isOpen()) close(); else if (S.booklet) { S.booklet = null; write(true); } }
   const arriving = $derived(!workshop.on || !A || S.studio ? '' : workshop.busy ? t('Rebuilding the atlas…') : workshop.outside?.running ? t('Wikipedia and the weather are arriving…') : '');
-  const other = $derived(Object.keys(LANGS).find(k => k !== locale()));
+  const others = $derived(Object.keys(LANGS).filter(k => k !== locale()));
 </script>
 <svelte:window onkeydown={e => { if (e.key === 'Escape') escape(); if (e.key === '/' && A && !S.search && !S.studio && S.view !== 'cover' && !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) { e.preventDefault(); S.search = true; } }}/>
 {#if A}{#key A}
@@ -31,7 +31,7 @@
     <main class="cover" out:fade={{ duration: 400 }}>{#each A.sides as s}<button class="door" style:color={INK[s]} onclick={() => enter(s)}><span>{title}</span><strong>{A.family(s)}</strong></button>{:else}<p>{t('This tree has no ancestors for the person chosen.')}</p>{/each}</main>
     {#if today && !arriving}<button class="today" onclick={() => { enter(A.sideOf(today)); pick(today); }}>{t('{n} years ago today,', { n: new Date().getFullYear() - today.birth.date.a[0] })} <span class="link">{fullName(today)}</span> {t('was born {where}.', { where: at(A.places[today.birth.place]) })}</button>{/if}
     <p class="year" aria-hidden="true">{Math.floor(S.year)}</p>
-    <p class="foot"><button class="link" onclick={() => S.sources = true}>{t('Sources')}</button>{#if workshop.on}<button class="link" onclick={() => S.studio = true}>{t('Workshop')}</button>{/if}<button class="link" lang={other} onclick={() => setLocale(other)}>{LANGS[other][0]}</button>{#if arriving}<em>{arriving}</em>{/if}</p>
+    <p class="foot"><button class="link" onclick={() => S.sources = true}>{t('Sources')}</button>{#if workshop.on}<button class="link" onclick={() => S.studio = true}>{t('Workshop')}</button>{/if}{#each others as k}<button class="link" lang={k} onclick={() => setLocale(k)}>{LANGS[k][0]}</button>{/each}{#if arriving}<em>{arriving}</em>{/if}</p>
   {:else}
     <header in:fade={{ duration: 500, delay: 150 }}><h1><button onclick={() => go('cover')} aria-label={t('Back to the cover')}>{#if !small()}{title}{:else}<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M14 4 7 11l7 7" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>{/if}</button>
         {#each A.sides as s}<button class="fam" class:on={S.side === s} aria-pressed={S.side === s} style:--c={INK[s]} onclick={() => swap(s)}>{A.family(s)}</button>{/each}

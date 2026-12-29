@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* The same one click, from a terminal:   put your export in sources/  then   npm run atlas
      --root "Given Surname" | I123    who stands at the foot of the tree
-     --lang en|fr                     language of the encyclopaedia texts
+     --lang en|fr|es                  language of the encyclopaedia texts
      --offline                        no request at all: the map will only know the places already in the cache
      --in folder  --out folder        defaults: sources/ and out/
      --title "…"  --document-years 25  --living-years 111  --edits edits.json

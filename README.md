@@ -128,7 +128,7 @@ Software can miss something, such as a nickname in a note. Read your atlas befor
 - It invents nothing: an unknown date is estimated and drawn as an estimate, an unknown fact stays unknown.
 - It does not search archives for you, and never links your tree to a celebrity by name alone.
 - Station weather before 1940 is mainly for Europe and North America; season reconstructions cover Europe only.
-- The interface exists in English and French.
+- The interface exists in English, French and Spanish.
 
 This is a first version. It has been tested on invented trees written the way Geneanet and other programs write them, up to 10,000 people. If your export trips it, [open an issue](https://github.com/etienne0101/storigin/issues) with an invented example, never with your own file.
 

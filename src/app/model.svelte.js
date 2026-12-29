@@ -58,33 +58,35 @@ export const placeName = l => l.hamlet ? `${l.hamlet}, ${l.name}` : l.name;
 export function distance(a, b) { const r = Math.PI / 180, s = Math.sin((b.lat - a.lat) * r / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin((b.lon - a.lon) * r / 2) ** 2; return 12742 * Math.asin(Math.sqrt(s)); }
 
 /* ——— dates in words ——— */
-const MONTHS = { en: 'January February March April May June July August September October November December'.split(' '), fr: 'janvier février mars avril mai juin juillet août septembre octobre novembre décembre'.split(' ') };
-export function point([y, m, d]) { const M = MONTHS[locale()] || MONTHS.en, Y = y < 0 ? `${-y} ${t('BC')}` : y; return !m ? `${Y}` : !d ? `${M[m - 1]} ${Y}` : `${d === 1 && locale() === 'fr' ? '1er' : d} ${M[m - 1]} ${Y}`; }
+const MONTHS = { en: 'January February March April May June July August September October November December'.split(' '), fr: 'janvier février mars avril mai juin juillet août septembre octobre novembre décembre'.split(' '), es: 'enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre'.split(' ') };
+export function point([y, m, d]) { const L = locale(), M = MONTHS[L] || MONTHS.en, Y = y < 0 ? `${-y} ${t('BC')}` : y; if (L === 'es') return !m ? `${Y}` : !d ? `${M[m - 1]} de ${Y}` : `${d} de ${M[m - 1]} de ${Y}`; return !m ? `${Y}` : !d ? `${M[m - 1]} ${Y}` : `${d === 1 && L === 'fr' ? '1er' : d} ${M[m - 1]} ${Y}`; }
 /* "on 3 May 1802", "around 1700", "before 1822" */
+const del = s => s.replace(/\bde el /g, 'del '); // Spanish contracts "de el"
 export function when(d) {
-  if (!d) return ''; const a = point(d.a), full = d.a[2], fr = locale() === 'fr', on = x => fr ? (x[2] ? 'le ' : 'en ') + point(x) : (x[2] ? 'on ' : 'in ') + point(x);
-  const le = fr && full ? 'le ' + a : a; if (d.q === 'about') return t('around {d}', { d: le }); if (d.q === 'before') return t('before {d}', { d: le }); if (d.q === 'after') return t('after {d}', { d: le });
-  if (d.q === 'between') return t('between {a} and {b}', { a: fr && full ? 'le ' + a : a, b: fr && d.b[2] ? 'le ' + point(d.b) : point(d.b) }); if (d.q === 'span') return t('from {a} to {b}', { a, b: point(d.b) }); return on(d.a);
+  if (!d) return ''; const a = point(d.a), full = d.a[2], L = locale(), the = { fr: 'le ', es: 'el ' }[L], on = x => (x[2] ? the || 'on ' : L === 'en' ? 'in ' : 'en ') + point(x);
+  const le = the && full ? the + a : a; if (d.q === 'about') return t('around {d}', { d: le }); if (d.q === 'before') return del(t('before {d}', { d: le })); if (d.q === 'after') return del(t('after {d}', { d: le }));
+  if (d.q === 'between') return t('between {a} and {b}', { a: le, b: the && d.b[2] ? the + point(d.b) : point(d.b) }); if (d.q === 'span') return t('from {a} to {b}', { a, b: point(d.b) }); return on(d.a);
 }
 export const bare = d => !d ? '' : d.q === '' ? point(d.a) : when(d);
 const y4 = d => d ? (d.q === '' ? '' : locale() === 'fr' ? 'v. ' : 'c. ') + d.a[0] : null;
 export function years(p) { if (p.living) return ''; const b = y4(p.birth?.date), d = y4(p.death?.date); return b && d ? `${b} – ${d}` : b ? (man(p) ? t('born {b} (m)', { b }) : t('born {b}', { b })) : d ? (man(p) ? t('died {d} (m)', { d }) : t('died {d}', { d })) : ''; }
-export const at = l => { const n = typeof l === 'string' ? l : l.name; return locale() !== 'fr' ? 'in ' + n : /^Le /.test(n) ? 'au ' + n.slice(3) : /^Les /.test(n) ? 'aux ' + n.slice(4) : 'à ' + n; };
+export const at = l => { const n = typeof l === 'string' ? l : l.name; return locale() === 'es' ? 'en ' + n : locale() !== 'fr' ? 'in ' + n : /^Le /.test(n) ? 'au ' + n.slice(3) : /^Les /.test(n) ? 'aux ' + n.slice(4) : 'à ' + n; };
 export const aged = n => n < 1 ? t('less than a year old') : t('aged {n}', { n: Math.floor(n) });
 
 /* ——— kinship in words: "great-grandfather on the mother's side" ——— */
 export function kinship(M, p, s) {
-  const fr = locale() === 'fr', m = man(p), who = M.raw.rootName;
-  if (p.id === M.root) return fr ? 'la personne au pied de l’arbre' : 'the person at the foot of the tree';
+  const L = locale(), fr = L === 'fr', es = L === 'es', m = man(p), who = M.raw.rootName;
+  if (p.id === M.root) return fr ? 'la personne au pied de l’arbre' : es ? 'la persona al pie del árbol' : 'the person at the foot of the tree';
   if (p.sosa) {
     const bits = p.sosa.toString(2).slice(1), d = bits.length, up = bits[0] === '0';
     if (fr) { const de = who ? ' de ' + who : ''; if (d === 1) return (m ? 'père' : 'mère') + de; const g = d - 2, base = m ? 'grand-père' : 'grand-mère', c = up ? 'paternel' : 'maternel', side = m ? c : c + 'le'; return (g < 4 ? 'arrière-'.repeat(g) + base : `ancêtre, ${d} générations plus haut,`) + (d === 2 ? ' ' + side : g < 4 ? ` du côté ${c}` : ` côté ${c}`) + de; }
+    if (es) { const de = who ? ' de ' + who : ''; if (d === 1) return (m ? 'padre' : 'madre') + de; const g = d - 2, side = (up ? 'patern' : 'matern') + (m ? 'o' : 'a'); const line = ` por línea ${up ? 'paterna' : 'materna'}`; return d === 2 ? `${m ? 'abuelo' : 'abuela'} ${side}${de}` : g < 3 ? `${['', 'bis', 'tatar'][g]}${m ? 'abuelo' : 'abuela'}${line}${de}` : `antepasad${m ? 'o' : 'a'}${line}${de}, ${d} generaciones atrás`; }
     const of = who ? ' of ' + who : ''; if (d === 1) return (m ? 'father' : 'mother') + of; const g = d - 2, base = m ? 'grandfather' : 'grandmother', side = up ? 'paternal' : 'maternal'; return (d === 2 ? `${side} ${base}` : g < 3 ? `${'great-'.repeat(g)}${base} on the ${side} side` : `${g}× great-${base} on the ${side} side`) + of;
   }
   const [k, a, depth] = p.rel || [], q = M.get(a), name = q && !q.living ? shortName(q) : null; if (!k || k === 'allied' || !q) return t('related by marriage');
-  const of = name ? (fr ? ` de ${name}` : ` of ${name}`) : ''; const w = (e, f) => (fr ? f : e) + of;
-  if (k === 'sibling') return m ? w('brother', 'frère') : w('sister', 'sœur'); if (k === 'child') return m ? w('son', 'fils') : w('daughter', 'fille'); if (k === 'spouse') return m ? w('husband', 'époux') : w('wife', 'épouse');
-  if (k === 'descendant') return depth === 1 ? m ? w('nephew', 'neveu') : w('niece', 'nièce') : depth === 2 ? m ? w('great-nephew', 'petit-neveu') : w('great-niece', 'petite-nièce') : fr ? `descendance des frères et sœurs${of}` : `descended from a sibling${of}`;
-  return fr ? `descendance${of}` : `descended from${name ? ' ' + name : ' an ancestor'}`;
+  const of = name ? (fr || es ? ` de ${name}` : ` of ${name}`) : ''; const w = (e, f, s) => (fr ? f : es ? s : e) + of;
+  if (k === 'sibling') return m ? w('brother', 'frère', 'hermano') : w('sister', 'sœur', 'hermana'); if (k === 'child') return m ? w('son', 'fils', 'hijo') : w('daughter', 'fille', 'hija'); if (k === 'spouse') return m ? w('husband', 'époux', 'esposo') : w('wife', 'épouse', 'esposa');
+  if (k === 'descendant') return depth === 1 ? m ? w('nephew', 'neveu', 'sobrino') : w('niece', 'nièce', 'sobrina') : depth === 2 ? m ? w('great-nephew', 'petit-neveu', 'sobrino nieto') : w('great-niece', 'petite-nièce', 'sobrina nieta') : fr ? `descendance des frères et sœurs${of}` : es ? `descendencia de los hermanos${of}` : `descended from a sibling${of}`;
+  return fr ? `descendance${of}` : es ? `descendencia${of}` : `descended from${name ? ' ' + name : ' an ancestor'}`;
 }
 export { list };

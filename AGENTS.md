@@ -30,7 +30,7 @@ Run `npm test` after any change, the browser test after a change to the interfac
 - `src/app/`: the interface, in Svelte 5 (runes). `state.svelte.js` holds the view and the address bar. `model.svelte.js` answers questions about the atlas.
 - `src/app/map/`, `views/`, `panel/`, `book/`: the map, the pages, the cards, the booklets.
 - `src/app/studio/`: import, corrections, export. `src/app/assistant/`: the AI providers and their tools.
-- `src/i18n/fr.js`: French. English is the key itself.
+- `src/i18n/fr.js`, `es.js`: French and Spanish. English is the key itself.
 - `scripts/`: command line, demo, checks. `public/climate/`: prepared climate tables.
 
 [docs/DATA-MODEL.md](docs/DATA-MODEL.md) describes the atlas object and the corrections. [docs/CUSTOMISE.md](docs/CUSTOMISE.md) says where to change what.
