@@ -137,6 +137,20 @@ or, with `npm start`, tick the WikiTree setting in the **Workshop**. For each di
 
 In the Workshop, a match's parent can be added with one click. It becomes a correction, like the others: your export is not changed.
 
+The **Leads** view lists the direct ancestors whose father or mother is unknown, nearest first, with the WikiTree matches. In the Workshop, mark where each search stands and keep a note of the books you searched: it is saved with your corrections.
+
+In the Workshop's list of places not found, **It is not a place** turns words written in a place field (“Original settler of the valley”) into a note.
+
+### Pictures your export only points to
+
+Some exports, FamilySearch's among them, give the address of each picture rather than the picture. Bring them home once:
+
+```bash
+npm run media
+```
+
+The files go to `sources/web-media/`, named after their address, and the next `npm run atlas` ties each one to its people. Only the addresses are sent, never a name, and the pictures of living people are left where they are. It can be stopped and started again; it carries on where it stopped.
+
 ## Taking your tree back
 
 **Download the tree (GEDCOM)**, in the Workshop, writes your export with your corrections and the parents you added, for Gramps, MyHeritage, Ancestry, FamilySearch or any other program. The records of your export are kept as they came. The file is named after the day, `tree_2026_12_29.ged`, so it never replaces an older one. Living people are left out unless you tick the box; keep a file with them to yourself.

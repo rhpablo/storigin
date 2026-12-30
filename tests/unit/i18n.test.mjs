@@ -3,7 +3,7 @@ import fr from '../../src/i18n/fr.js'; import es from '../../src/i18n/es.js'; im
 const { keys } = literals(), src = f => readFileSync(f, 'utf8'), all = (s, r) => [...s.matchAll(r)].map(m => (m[1] ?? m[2]).replace(/\\'/g, "'"));
 const block = (f, a, b) => { const s = src(f), i = s.indexOf(a); assert.ok(i >= 0, a); return s.slice(i, s.indexOf(b, i)); };
 const quoted = s => all(s, /'((?:[^'\\]|\\.)*)'/g);
-for (const [f, a, b] of [['src/app/lib/trades.js', 'export const TRADE', '\n};'], ['src/app/assistant/Assistant.svelte', 'const NAMES', '};'], ['src/app/assistant/Assistant.svelte', 'const IDEAS', '];'], ['src/app/lib/words.js', 'export const SEASON', '};'], ['src/app/lib/words.js', 'export const KIND', '};'], ['src/app/model.svelte.js', 'export const EVENT', '};']]) for (const k of quoted(block(f, a, b))) keys.add(k);
+for (const [f, a, b] of [['src/app/lib/trades.js', 'export const TRADE', '\n};'], ['src/app/assistant/Assistant.svelte', 'const NAMES', '};'], ['src/app/assistant/Assistant.svelte', 'const IDEAS', '];'], ['src/app/lib/words.js', 'export const SEASON', '};'], ['src/app/lib/words.js', 'export const KIND', '};'], ['src/app/model.svelte.js', 'export const EVENT', '};'], ['src/app/views/Leads.svelte', 'STATUS = [', ']];']]) for (const k of quoted(block(f, a, b))) keys.add(k);
 for (const [, v] of block('src/app/studio/Studio.svelte', ', IS = {', '};').matchAll(/: '([^']+)'/g)) keys.add(v);
 for (const m of block('src/app/lib/history.js', 'export const EVENTS', '\n];').matchAll(/E\('[^']+', \d+, \d+, '([^']+)', '([^']+)'/g)) { keys.add(m[1]); keys.add(m[2]); }
 for (const k of quoted(block('src/app/App.svelte', 'NAV = [', ']];')).filter(k => /^[A-Z]/.test(k))) keys.add(k);

@@ -13,6 +13,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "atlas": "node scripts/atlas.mjs",
+    "media": "node scripts/fetch-media.mjs",
     "demo": "node scripts/make-demo.mjs",
     "prompts": "node scripts/bundle-prompts.mjs",
     "test": "node --test tests/unit/*.test.mjs",

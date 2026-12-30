@@ -65,6 +65,8 @@ A list, kept beside the export and applied on each import. `edits.json` is read 
   { "op": "event", "id": "I12", "event": { "type": "census", "date": "1851", "place": "Whitby", "text": "…" } },
   { "op": "media", "file": "scans/IMG_0042.png", "people": ["I12"], "title": "The shop", "kind": "photo", "year": 1890, "hidden": false },
   { "op": "story", "title": "…", "years": [1862, 1863], "text": "…", "places": ["Honfleur"] },
+  { "op": "place", "label": "Original settler of the valley", "none": true },
+  { "op": "research", "id": "I12", "status": "searching", "note": "Baptisms 1800–1810, nothing yet" },
   { "op": "parent", "id": "I12", "role": "father", "person": { "given": "Henry", "surname": "Woodrow", "birth": { "date": "1861" } }, "source": "WikiTree Woodrow-5, https://www.wikitree.com/wiki/Woodrow-5" }
 ]
 ```

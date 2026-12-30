@@ -45,7 +45,7 @@ export async function rebuild() {
     const r = await build(await files(), { net: network(), imaging, settings: plain(workshop.settings), edits: plain(workshop.edits), known, progress: (s, a, b) => { if (me === run) workshop.steps[s] = [a, b]; } }); if (me !== run) return false;
     for (const [k, b] of r.blobs) { blobs.set(k, b); store.set('blobs', k, b).catch(() => { }); } for (const m of r.atlas.media) for (const p of m.pages) known.set(p.id, p);
     if (raw) for (const k of ['info', 'notables', 'weather', 'matches', 'leads']) r.atlas[k] = raw[k] || r.atlas[k]; // until the fresh answers arrive
-    raw = r.atlas; workshop.report = r.report; workshop.choices = r.choices; setBlobs(blobs); setAtlas(raw); workshop.busy = false; await save(); outside(me); return true;
+    raw = r.atlas; refind(raw); raw.research = research(); workshop.report = r.report; workshop.choices = r.choices; setBlobs(blobs); setAtlas(raw); workshop.busy = false; await save(); outside(me); return true;
   } catch (e) { console.error(e); if (me === run) { workshop.error = e.message; workshop.busy = false; } return false; }
 }
 /* Wikipedia, weather, portraits: in the background, while the atlas can already be read */
@@ -56,9 +56,14 @@ async function outside(me = run) {
 }
 export const retry = () => outside();
 export const setting = (k, v) => { if (v === '' || v == null || v === false) delete workshop.settings[k]; else workshop.settings[k] = v; return rebuild(); };
-const same = (a, b) => a.op === b.op && (a.op === 'place' ? a.label === b.label : a.op === 'media' ? a.file === b.file : a.op === 'person' ? a.id === b.id : a.op === 'parent' ? a.id === b.id && a.role === b.role : false);
+const same = (a, b) => a.op === b.op && (a.op === 'place' ? a.label === b.label : a.op === 'media' ? a.file === b.file : a.op === 'person' ? a.id === b.id : a.op === 'parent' ? a.id === b.id && a.role === b.role : a.op === 'research' ? a.id === b.id : false);
 /* corrections of the same thing replace one another; those of a person are merged */
 export function addEdits(list) { const A = atlas(); for (const e of list) { if ((e.op === 'person' || e.op === 'event' || e.op === 'parent') && !e.key) { const p = A?.get(e.id); if (p) e.key = keyOf(p); } const i = workshop.edits.findIndex(x => same(x, e)); if (i < 0) workshop.edits.push(e); else workshop.edits[i] = e.op === 'person' ? { ...workshop.edits[i], set: { ...workshop.edits[i].set, ...e.set } } : { ...workshop.edits[i], ...e }; } return rebuild(); }
+/* where the research on someone stands: kept with the corrections, but nothing to rebuild */
+export function track(id, change) { const A = atlas(), p = A?.get(id); if (!p) return; const i = workshop.edits.findIndex(e => e.op === 'research' && e.id === id), e = { ...(workshop.edits[i] || { op: 'research', id, key: keyOf(p) }), ...change }; if (i < 0) workshop.edits.push(e); else workshop.edits[i] = e; raw.research = research(); save(); }
+/* exports renumber people: a research note follows its person by fingerprint */
+function refind(atlas) { const R = workshop.edits.filter(e => e.op === 'research' && e.key); if (!R.length) return; const by = new Map(atlas.people.filter(p => !p.living).map(p => [keyOf(p), p.id])); for (const e of R) { const id = by.get(e.key); if (id && id !== e.id) e.id = id; } }
+const research = () => Object.fromEntries(workshop.edits.filter(e => e.op === 'research').map(e => [e.id, { status: e.status, note: e.note }]));
 export const dropEdit = i => { workshop.edits.splice(i, 1); return rebuild(); };
 export async function forget() { run++; await store.wipe().catch(() => { }); input = null; blobs = new Map(); known = new Map(); raw = null; net = null; setBlobs(null); setAtlas(null); Object.assign(workshop, { busy: false, steps: {}, error: null, report: null, choices: [], settings: {}, edits: [], outside: null, demo: false }); }
 
@@ -74,7 +79,7 @@ export const exportSite = async () => give(await bundle(), 'atlas.zip');
 export const exportEdits = () => give(new Blob([JSON.stringify(workshop.edits, null, 1)], { type: 'application/json' }), 'edits.json');
 /* the tree itself, corrections written in, under a name that never replaces an older file */
 export async function exportTree(living = false) { const F = await files(), r = exportGedcom(new Uint8Array(await F.tree.blob.arrayBuffer()), plain(workshop.edits), { living, livingYears: workshop.settings.livingYears }); give(new Blob([r.text], { type: 'text/plain' }), treeName()); return r; }
-export async function importEdits(f) { const l = JSON.parse(await f.text()); if (!Array.isArray(l)) throw Error('edits'); return addEdits(l.filter(e => ['place', 'person', 'event', 'media', 'story', 'parent'].includes(e?.op))); }
+export async function importEdits(f) { const l = JSON.parse(await f.text()); if (!Array.isArray(l)) throw Error('edits'); return addEdits(l.filter(e => ['place', 'person', 'event', 'media', 'story', 'parent', 'research'].includes(e?.op))); }
 export async function preview(w) { const F = await files(), f = F.media.find(x => x.path === w.path && x.archive === w.archive); return f && !/\.(pdf|heic|tiff?)$/i.test(f.path) ? URL.createObjectURL(await f.blob()) : null; }
 
 /* ——— looking for a place ——— */

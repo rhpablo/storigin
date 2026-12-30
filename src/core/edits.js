@@ -1,6 +1,8 @@
 /* Your corrections, and the assistant's once you accept them.  They live beside the export, never inside it:
    import a fresh export next year and they are applied again.
      { op:'place',  label, name, lat, lon, country? }                       where a place really is
+     { op:'place',  label, none:true }                                       not a place but words: they become a note
+     { op:'research', id, key, status?, note? }                              where the search for someone's parents stands; changes nothing in the tree
      { op:'person', id, key, set:{ given?, surname?, nick?, occupation?, birth?, death?, bio? } }   birth/death: { date?, place? } in GEDCOM words
      { op:'event',  id, key, event:{ type, date?, place?, text? } }           something the tree does not say
      { op:'media',  file, people?, title?, kind?, year?, hidden? }           file = path in the export, or its hash
@@ -22,15 +24,17 @@ export function locator(tree) {
 }
 /* the same parent always gets the same number, so a chain of corrections survives a new export */
 export const parentId = e => 'S' + [...`${e.key || e.id}|${e.role}`].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261).toString(36).toUpperCase();
+const allEvents = tree => [...Object.values(tree.people), ...Object.values(tree.families)].flatMap(x => x.events);
 const parentsOf = (tree, p) => tree.families[p.parentsIn[0]?.family] || null;
 
 export function applyEdits(tree, edits = []) {
-  const out = { places: {}, media: {}, bios: {}, stories: [], lost: [], who: new Map(), added: [] };
+  const out = { places: {}, media: {}, bios: {}, stories: [], lost: [], who: new Map(), added: [], notes: new Set() };
   /* everyone is found first: a correction may change the very dates that make up the fingerprint */
   const find = locator(tree), who = out.who; for (const e of edits) if (e.op === 'person' || e.op === 'event') who.set(e, find(e));
   for (const e of edits) {
     if (e.op === 'parent') { const a = addParent(tree, find(e), e); if (a) { out.added.push(a); who.set(e, tree.people[a.child]); } else if (!find(e)) out.lost.push(e); continue; }
-    if (e.op === 'place' && Number.isFinite(+e.lat) && Number.isFinite(+e.lon)) out.places[e.label] = { name: e.name, lat: +e.lat, lon: +e.lon, country: e.country, code: e.code };
+    if (e.op === 'place' && e.none) { for (const x of allEvents(tree)) if (x.place === e.label) { x.note = [x.note, e.label].filter(Boolean).join('\n\n'); x.place = null; delete x.lat; delete x.lon; } out.notes.add(e.label); }
+    else if (e.op === 'place' && Number.isFinite(+e.lat) && Number.isFinite(+e.lon)) out.places[e.label] = { name: e.name, lat: +e.lat, lon: +e.lon, country: e.country, code: e.code };
     else if (e.op === 'media') out.media[e.file] = { ...out.media[e.file], ...e };
     else if (e.op === 'story' && e.title && e.years) out.stories.push({ title: e.title, years: e.years, text: e.text || '', places: e.places || [] });
     else if (e.op === 'person' || e.op === 'event') {

@@ -51,6 +51,8 @@ export function exportGedcom(bytes, edits = [], { living: keepLiving = false, li
   /* where a place really is, for the programs that read coordinates */
   const fixes = fixed.places, walk = (n, f) => { f(n); n.kids.forEach(k => walk(k, f)); };
   if (Object.keys(fixes).length) for (const r of roots) walk(r, n => { const x = n.tag === 'PLAC' && fixes[n.value.trim()]; if (x && !kid(n, 'MAP')) n.kids.push(node('MAP', '', [node('LATI', deg(x.lat, 'N', 'S')), node('LONG', deg(x.lon, 'E', 'W'))])); });
+  /* words written where a place should be: kept, as a note */
+  if (fixed.notes.size) for (const r of roots) walk(r, n => { const k = n.kids.findIndex(x => x.tag === 'PLAC' && fixed.notes.has(x.value.trim())); if (k >= 0) n.kids[k] = node('NOTE', n.kids[k].value.trim()); });
   /* pictures tied to people in the workshop */
   for (const m of Object.values(fixed.media)) if (!m.hidden && m.people?.length && /[./\\]/.test(m.file)) for (const id of m.people) { const r = indi(id); if (r && !r.kids.some(k => k.tag === 'OBJE' && kid(k, 'FILE')?.value === m.file)) r.kids.push(node('OBJE', '', [node('FILE', m.file), ...(m.title ? [node('TITL', m.title)] : [])])); }
 

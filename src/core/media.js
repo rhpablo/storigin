@@ -11,6 +11,9 @@ export const IMAGE = /\.(jpe?g|png|webp|gif|bmp|tiff?|avif|heic)$/i, DOC = /\.pd
 export const isMedia = n => IMAGE.test(n) || DOC.test(n);
 const base = p => p.split(/[\\/]/).pop();
 const safe = s => { try { return decodeURIComponent(s); } catch { return s; } };
+/* a web address names its file by a folder (…/TH-904-1234-56/dist.jpg): that folder is the file's name once downloaded */
+export const urlName = u => { if (!/^https?:\/\//i.test(u || '')) return null; const seg = safe(u.split(/[?#]/)[0]).split('/').filter(Boolean).slice(3), named = seg.filter(x => /\d/.test(x) && x.length >= 6); return named.length ? named.at(-1).replace(/\.\w+$/, '').replace(/[^\w.-]+/g, '_') : null; };
+const urlKey = u => { const n = urlName(u); return n && norm(n); };
 
 /* wall clock in Paris → epoch seconds, daylight saving included */
 const PARIS = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Paris', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric', hourCycle: 'h23' });
@@ -75,18 +78,20 @@ export function guess(ix, title) {
 
 /* files: [{ path, clock?, source? }]  ·  fixes: path-or-hash → { people, title, kind, hidden, place } */
 export function matchMedia(tree, files, fixes = {}) {
-  const R = references(tree), ix = nameIndex(tree), byTime = new Map(), byName = new Map(), byNumber = new Map(), used = new Set();
+  const R = references(tree), ix = nameIndex(tree), byTime = new Map(), byName = new Map(), byNumber = new Map(), byUrl = new Map(), used = new Set();
   R.forEach((r, i) => {
     const t = /[?&]t=(\d{9,11})\b/.exec(r.file); if (t) (byTime.get(+t[1]) || byTime.set(+t[1], []).get(+t[1])).push(i);
     if (r.name && isMedia(base(safe(r.file.split(/[?#]/)[0])))) (byName.get(r.name) || byName.set(r.name, []).get(r.name)).push(i);
     for (const n of new Set(r.file.split('?')[0].match(/\d{6,}/g) || [])) (byNumber.get(n) || byNumber.set(n, []).get(n)).push(i);
+    const k = urlKey(r.file); if (k) (byUrl.get(k) || byUrl.set(k, []).get(k)).push(i);
   });
   const surOf = id => ix.T.find(t => t.id === id)?.sur || [];
   return files.map(f => {
     const name = base(f.path), fix = fixes[f.path] || fixes[f.hash], out = { path: f.path, people: [], evidence: null };
     const g = guess(ix, name); out.kind = g.kind; out.year = g.year;
     let hits = [];
-    if (f.clock && byTime.size) { const t = parisEpoch(f.clock); for (const d of [0, 1, -1, 2, -2, 3, -3]) if (byTime.has(t + d)) { hits = byTime.get(t + d); out.evidence = 'time'; break; }
+    const u = byUrl.get(norm(name.replace(/\.\w+$/, ''))); if (u) { hits = u; out.evidence = 'path'; }
+    if (!hits.length && f.clock && byTime.size) { const t = parisEpoch(f.clock); for (const d of [0, 1, -1, 2, -2, 3, -3]) if (byTime.has(t + d)) { hits = byTime.get(t + d); out.evidence = 'time'; break; }
       /* several deposits in the same second: the file name decides */
       if (hits.length > 1) { const w = words(name), some = hits.filter(i => R[i].who.some(id => surOf(id).some(s => w.some(x => near(x, s))))); if (some.length) hits = some; } }
     if (!hits.length) { const c = byName.get(norm(name)) || [], path = norm(f.path); const full = c.filter(i => { const r = norm(safe(R[i].file.replace(/^[a-z]+:\/\/[^/]*|^[A-Z]:/i, ''))); return path.endsWith(r) || r.endsWith(path); }); hits = full.length ? full : new Set(c.map(i => R[i].file)).size < 2 ? c : []; if (hits.length) out.evidence = 'path'; }

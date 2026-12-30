@@ -39,3 +39,10 @@ test('the demo family survives the round trip', () => {
   assert.equal(Object.keys(b.people).length, Object.keys(a.people).length); assert.equal(Object.keys(b.families).length, Object.keys(a.families).length);
   for (const [id, p] of Object.entries(a.people)) { assert.deepEqual(b.people[id].names[0], p.names[0], id); assert.equal(b.people[id].events.length, p.events.length, id); }
 });
+
+test('words written where a place should be become a note', () => {
+  const g = small().replaceAll('2 PLAC Ashford, Kent, England', '2 PLAC Original settler of the valley'), t = T(g), e = { op: 'place', label: 'Original settler of the valley', none: true };
+  applyEdits(t, [e]); const b = thomas(t).events.find(x => x.type === 'birth');
+  assert.equal(b.place, null); assert.match(b.note, /Original settler/);
+  const { text } = exportGedcom(bytes(g), [e], { living: true }); assert.ok(!/PLAC Original settler/.test(text)); assert.match(text, /2 NOTE Original settler of the valley/);
+});

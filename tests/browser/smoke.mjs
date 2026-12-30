@@ -33,7 +33,7 @@ async function world(page, errors) {
   });
 }
 const browser = await chromium.launch(), test = async (name, options, f) => { const errors = [], c = await browser.newContext({ locale: 'en-GB', viewport: { width: 1440, height: 900 }, acceptDownloads: true, ...options }), p = await c.newPage(); p.setDefaultTimeout(20000); const t = Date.now(); try { await world(p, errors); await f(p, c, errors); assert.deepEqual(errors, []); console.log(`ok   ${name} (${((Date.now() - t) / 1000).toFixed(1)} s)`); } catch (e) { failed++; console.log(`FAIL ${name}\n     ${(e.stack || e.message).split('\n').slice(0, 6).join('\n     ')}${errors.length ? '\n     page: ' + errors.slice(0, 3).join(' | ') : ''}`); } await c.close(); };
-let failed = 0; const VIEWS = ['Lineage', 'Lives', 'Trades', 'Figures', 'Notables', 'Booklets', 'Map'];
+let failed = 0; const VIEWS = ['Lineage', 'Lives', 'Trades', 'Leads', 'Figures', 'Notables', 'Booklets', 'Map'];
 const load = async p => { await p.goto(HOME); await p.click('text=Try it with an invented family'); await p.waitForSelector('.cover .door'); }, nav = (p, v) => p.locator('header nav button', { hasText: new RegExp(`^${v}$`) }).click();
 const groups = {
   atlas: () => test('import, every view, both sides, search, a life, a booklet, French, Spanish', {}, async p => {

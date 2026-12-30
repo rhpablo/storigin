@@ -3,9 +3,9 @@
   import { atlas, INK, fullName, at } from './model.svelte.js';
   import { workshop } from './studio/workshop.svelte.js';
   import { t, locale, setLocale, LANGS } from '../i18n/index.svelte.js';
-  import MapView from './map/MapView.svelte'; import Ruler from './Ruler.svelte'; import Panel from './panel/Panel.svelte'; import Lineage from './views/Lineage.svelte'; import Lives from './views/Lives.svelte'; import Trades from './views/Trades.svelte'; import Figures from './views/Figures.svelte'; import Notables from './views/Notables.svelte'; import Booklets from './views/Booklets.svelte'; import Book from './book/Book.svelte'; import Viewer from './Viewer.svelte'; import Search from './Search.svelte'; import Sources from './Sources.svelte'; import Studio from './studio/Studio.svelte'; import Assistant from './assistant/Assistant.svelte';
+  import MapView from './map/MapView.svelte'; import Ruler from './Ruler.svelte'; import Panel from './panel/Panel.svelte'; import Lineage from './views/Lineage.svelte'; import Lives from './views/Lives.svelte'; import Trades from './views/Trades.svelte'; import Figures from './views/Figures.svelte'; import Notables from './views/Notables.svelte'; import Booklets from './views/Booklets.svelte'; import Leads from './views/Leads.svelte'; import Book from './book/Book.svelte'; import Viewer from './Viewer.svelte'; import Search from './Search.svelte'; import Sources from './Sources.svelte'; import Studio from './studio/Studio.svelte'; import Assistant from './assistant/Assistant.svelte';
   import { fade } from 'svelte/transition'; import { untrack } from 'svelte';
-  const A = $derived(atlas()), NAV = [['map', 'Map'], ['lineage', 'Lineage'], ['lives', 'Lives'], ['trades', 'Trades'], ['figures', 'Figures'], ['notables', 'Notables'], ['booklets', 'Booklets']];
+  const A = $derived(atlas()), NAV = [['map', 'Map'], ['lineage', 'Lineage'], ['lives', 'Lives'], ['trades', 'Trades'], ['figures', 'Figures'], ['notables', 'Notables'], ['booklets', 'Booklets'], ['leads', 'Leads']];
   let last = null; $effect.pre(() => { const a = A; if (a && a !== last) { last = a; untrack(() => { read(); if (S.view === 'cover' && !a.sides.includes(S.side)) S.side = a.sides[0]; if (S.view === 'cover') S.year = a.opening(a.sides[0]); }); } });
   let ready = $state(false), bar = $state();
   Promise.all(['300 40px Spectral', '400 16px Spectral', 'italic 400 16px Spectral', '500 16px Spectral', '400 16px "Alegreya Sans"', '500 16px "Alegreya Sans"', '700 16px "Alegreya Sans"'].map(f => document.fonts.load(f))).catch(() => { }).then(() => ready = true);
@@ -27,6 +27,7 @@
   {#if S.view === 'figures'}<div transition:fade={{ duration: 260 }}><Figures/></div>{/if}
   {#if S.view === 'notables'}<div transition:fade={{ duration: 260 }}><Notables/></div>{/if}
   {#if S.view === 'booklets'}<div transition:fade={{ duration: 260 }}><Booklets/></div>{/if}
+  {#if S.view === 'leads'}<div transition:fade={{ duration: 260 }}><Leads/></div>{/if}
   {#if S.view === 'cover'}
     <main class="cover" out:fade={{ duration: 400 }}>{#each A.sides as s}<button class="door" style:color={INK[s]} onclick={() => enter(s)}><span>{title}</span><strong>{A.family(s)}</strong></button>{:else}<p>{t('This tree has no ancestors for the person chosen.')}</p>{/each}</main>
     {#if today && !arriving}<button class="today" onclick={() => { enter(A.sideOf(today)); pick(today); }}>{t('{n} years ago today,', { n: new Date().getFullYear() - today.birth.date.a[0] })} <span class="link">{fullName(today)}</span> {t('was born {where}.', { where: at(A.places[today.birth.place]) })}</button>{/if}

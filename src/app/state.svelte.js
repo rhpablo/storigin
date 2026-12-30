@@ -11,7 +11,7 @@ export const isOpen = () => !!(S.person || S.place || S.event || S.trade || S.no
 export const panelWidth = () => Math.min(480, S.w * .4);
 export const panel = () => S.view !== 'cover' && isOpen() && !small() ? panelWidth() : 0;
 export const onLeft = () => { if (small()) return false; if (S.view === 'trades') return true; const A = atlas(), p = A && S.person && A.get(S.person); return S.view === 'lives' && !!p?.life && A.scale(1, 0, 0)(p.life[0]) > .52; };
-export const VIEWS = ['map', 'lineage', 'lives', 'trades', 'figures', 'notables', 'booklets'];
+export const VIEWS = ['map', 'lineage', 'lives', 'trades', 'figures', 'notables', 'booklets', 'leads'];
 
 const clear = () => { S.person = S.place = S.event = S.trade = S.notable = null; };
 let written = '';
