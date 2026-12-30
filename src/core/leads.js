@@ -1,7 +1,7 @@
 /* Leads: where to look next for a person, and what WikiTree already knows.
    The search links send nothing by themselves: the reader clicks. The WikiTree lookup does send
    names of dead direct ancestors, so it runs only when asked for (npm run atlas -- --wikitree). */
-import { words, similar } from './text.js';
+import { words, similar, norm } from './text.js';
 
 const Y = d => d?.a?.[0] || null;
 const town = (atlas, e) => e?.place != null ? atlas.places[e.place]?.name : e?.label?.split(',')[0] || null;
@@ -30,14 +30,24 @@ export const WIKITREE = 'https://api.wikitree.com/api.php'; const FIELDS = 'Id,N
 const wy = s => +(s || '').slice(0, 4) || null, full = x => [x.FirstName, x.MiddleName, x.LastNameAtBirth].filter(Boolean).join(' ');
 const brief = x => x && { key: x.Name, name: full(x), given: [x.FirstName, x.MiddleName].filter(Boolean).join(' '), surname: x.LastNameAtBirth || '', born: wy(x.BirthDate), died: wy(x.DeathDate), place: x.BirthLocation || null, deathPlace: x.DeathLocation || null };
 
-/* how much a profile looks like the person: names, years, place; 1 is a perfect match */
+/* the words that tell places apart: "San", "de", kingdoms and countries do not */
+const STOP = new Set('san santa santo sao saint st de del la las los el le les y e of the nueva nuevo new reino reinos kingdom virreinato provincia province intendencia territory county condado distrito district espana spain mexico usa united states castilla andalucia andalusia'.split(' '));
+/* colonial provinces are names in their own right, not "new" + a country */
+const sig = t => new Set(norm(t).replace(/\b(nuevo|new) mexico\b/g, 'nuevomexico').replace(/\bnueva (vizcaya|galicia|leon|santander)\b/g, 'nueva$1').split(' ').filter(w => w.length > 2 && !STOP.has(w)));
+const placesOf = (atlas, ...E) => E.flatMap(e => e?.place != null ? [atlas.places[e.place]?.name, atlas.places[e.place]?.region] : [e?.label]).filter(Boolean).join(' ');
+
+/* how much a profile looks like the person: names and years, then the place weighs in; 1 is a perfect match */
 export function likeness(atlas, p, x) {
   const sur = words(p.surname), got = words(x.LastNameAtBirth), first = words(p.given), theirs = words([x.FirstName, x.MiddleName].join(' '));
   const ns = sur.length && got.length ? Math.max(...sur.map(a => Math.max(...got.map(b => similar(a, b))))) : 0;
   const ng = first.length && theirs.length ? first.filter(a => theirs.some(b => similar(a, b) > .8)).length / first.length : 0;
-  const yb = Y(p.birth?.date), yd = Y(p.death?.date), years = [[yb, wy(x.BirthDate)], [yd, wy(x.DeathDate)]].filter(([a, b]) => a && b).map(([a, b]) => Math.max(0, 1 - Math.abs(a - b) / 6));
-  const place = town(atlas, p.birth) || town(atlas, p.death), loc = words([x.BirthLocation, x.DeathLocation].join(' ')), pl = place ? (words(place).some(w => loc.includes(w)) ? 1 : 0) : .5;
-  return +(ns * .3 + ng * .3 + (years.length ? years.reduce((a, b) => a + b) / years.length : .3) * .3 + pl * .1).toFixed(2);
+  const yb = Y(p.birth?.date), yd = Y(p.death?.date), years = [[yb, wy(x.BirthDate)], [yd, wy(x.DeathDate)]].filter(([a, b]) => a && b).map(([a, b]) => Math.max(0, 1 - Math.abs(a - b) / 10));
+  /* a shared place word: the same person; the same event somewhere precise and different: someone else, most likely;
+     a precise place that matches nothing of theirs: leaning that way; a region or nothing: a doubt */
+  const all = sig(placesOf(atlas, p.birth, p.death, p.burial, ...(p.unions || []).filter(u => !u.hidden))), there = sig([x.BirthLocation, x.DeathLocation].join(' '));
+  const precise = loc => sig(loc || '').size > 1, clash = (mine, loc) => mine.size > 0 && precise(loc);
+  const place = [...there].some(w => all.has(w)) ? 1 : clash(sig(placesOf(atlas, p.birth)), x.BirthLocation) || clash(sig(placesOf(atlas, p.death, p.burial)), x.DeathLocation) ? .7 : all.size && (precise(x.BirthLocation) || precise(x.DeathLocation)) ? .75 : .9;
+  return +((ns * .3 + ng * .3 + (years.length ? years.reduce((a, b) => a + b) / years.length : .5) * .4) * place).toFixed(2);
 }
 
 /* the direct ancestors whose line stops: one parent or both unknown */

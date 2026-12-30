@@ -28,3 +28,17 @@ test('WikiTree is asked only when chosen, and never about the living', async () 
   assert.ok(w.some(u => /Thomas/.test(u)) && w.some(u => /Edith/.test(u)), 'the dead ends are looked for');
   for (const u of w) assert.ok(!/Alice|Mary|Fenn|1990|1957/.test(u), u); assert.ok(A.leads);
 });
+
+test('a place only says yes with a word that tells places apart', () => {
+  const A = { places: [{ name: 'San José', region: 'Valle Alto, Norteña' }] }, p = { given: 'Lucas', surname: 'Ferrer', birth: { date: { a: [1755] } }, death: { place: 0 } };
+  const x = place => ({ FirstName: 'Lucas', LastNameAtBirth: 'Ferrer', BirthDate: '1755-00-00', BirthLocation: place });
+  assert.ok(likeness(A, p, x('San Juan, Llano Verde, Nueva España')) < .8, '"San" alone made it a match');
+  assert.ok(likeness(A, p, x('Valle Alto, Nueva España')) >= .95, 'the same valley');
+  assert.ok(likeness(A, p, x('')) >= .85 && likeness(A, p, x('')) < .95, 'no place: a doubt, not a refusal');
+});
+
+test('a birthplace is not held against a deathplace, nor a region against a town', () => {
+  const A = { places: [{ name: 'Pueblo Alto', region: 'Nuevo México' }] }, p = { given: 'Lucas', surname: 'Ferrer', birth: { date: { a: [1657] }, place: 0 }, death: { date: { a: [1717] } } };
+  assert.ok(likeness(A, p, { FirstName: 'Lucas', LastNameAtBirth: 'Ferrer', BirthDate: '1658', DeathDate: '1717', BirthLocation: 'Nuevo México', DeathLocation: 'Bajío Verde, Nuevo México' }) >= .85, 'died somewhere else is not born somewhere else');
+  assert.ok(likeness(A, p, { FirstName: 'Lucas', LastNameAtBirth: 'Ferrer', BirthDate: '1657', BirthLocation: 'Castilla-La Mancha, España' }) >= .85, 'a region only is a doubt');
+});
